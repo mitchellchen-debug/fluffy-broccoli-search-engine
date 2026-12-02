@@ -122,16 +122,17 @@ sequenceDiagram
 
 Measured by `test/controllers/SearchServiceBenchmarkTest` (run `bash build/test.sh --select-class
 controllers.SearchServiceBenchmarkTest`; times printed as `[benchmark]` lines). Machine: AMD Ryzen 7
-7800X3D (8 cores / 16 threads), OpenJDK 21, Windows 11. Same result over 3 runs.
+7800X3D (8 cores / 16 threads), OpenJDK 21, Windows 11. Runs vary by a few milliseconds.
 
 | Operation | Measured | Target | Reference point |
 |---|---|---|---|
-| Search 100 documents of 1 MB each (100 MB) | **8 ms** (16 threads), 66 ms (1 thread) | under 1 s | A web search returns results in roughly 0.2-0.5 s |
-| Find every match in a 5 MB document (for highlighting) | **3 ms** (500 matches) | under 1 s | A browser renders a long page in about 1 s |
+| Search 100 documents of 1 MB each (100 MB) | **8-10 ms** (16 threads), 66-77 ms (1 thread) | under 1 s | Feels instant (under 0.1 s) |
+| Find every match in a 5 MB document (for highlighting) | **3 ms** (500 matches) | under 1 s | Feels instant (under 0.1 s) |
 
 The second row is only the matching part of "open a 5 MB document with highlights". Loading the
-text into the viewer and drawing the highlights is P6's work and is measured separately (see
-[uc4-read.md](uc4-read.md)), so this number is not the full "open" time in goals.md.
+text into the viewer and drawing the highlights is P6's work and is measured separately by
+`DocumentViewerPanelTest`: about 170 ms with 65,000 highlights. All numbers and reference points,
+with sources, are collected in [goals.md](goals.md).
 
 Searching is memory-speed work: each document's lowercase copy is scanned once with `indexOf`. On
 a slower laptop with 4 cores, expect roughly 5-10 times these numbers, which is still well under
