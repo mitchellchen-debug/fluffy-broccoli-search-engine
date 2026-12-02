@@ -159,4 +159,24 @@ starts with no document selected.
 
 ## P6: Viewer and download
 
-_To be written by P6._
+**Main classes.** `DocumentViewerPanel` displays a selected immutable document,
+highlights every match, and provides Previous, Next, and Download buttons.
+`MatchNavigator` stores match positions and wraps at both ends. `DownloadDialog`
+chooses a destination and confirms overwrites. `ExportService` writes the stored
+document text to that destination.
+
+**Coupling.** `SearchTab` passes the selected `SearchResult` document and its
+`Query` to `DocumentViewerPanel`. The viewer uses P3's `PhraseMatcher` for all
+match positions. `ExportService` depends only on P1's immutable `Document`.
+
+**Tricky pieces.**
+
+1. Document matching and loading run in a `SwingWorker`, so selecting a large
+   document does not block the event-dispatch thread.
+2. Each load has a request number. A worker applies its result only when its
+   request is still the newest request. This prevents document A from replacing
+   document B when the user switches documents quickly.
+3. The viewer highlights all matches and uses a different color for the active
+   match. Navigation changes only the view and never changes the `Document`.
+4. Downloads use the stored document rather than the original source file. The
+   export runs in a background worker and reports failures through an error dialog.
