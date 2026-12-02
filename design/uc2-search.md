@@ -17,6 +17,15 @@ The search tab that calls them is P5's (see [threading.md](threading.md)).
 | S-10 | Progress 0-100% and a Cancel button in the tab | `search(query, progress, cancelled)` |
 | S-11 | Results sorted by title | `SearchService` sorts with `Document.BY_TITLE` |
 
+### Course clarifications (posted after the original spec)
+
+| Clarification | How we meet it |
+|---|---|
+| The search is always on the content of the document, never on the title | `PhraseMatcher` only reads `Document.getLowerText()`. The title is only shown in the drop-down. Tested by `titleIsNeverSearched`. |
+| Uploaded documents are still there after the app is closed and reopened | `App` opens P2's `FileDocumentStore` in `~/.local-search-engine`, which loads every saved document at startup. Tested by `AppTest`. |
+| Other state after closing is our choice | Our choice: only documents persist. Search tabs are not reopened after a restart, because a search is quick to redo and old results could be out of date after imports or deletes. |
+| Support multiple searches | Each Search By opens its own closable tab with its own progress and Cancel. Searches share one worker pool but have separate results. Tested by `severalSearchesAtTheSameTimeEachGetTheirOwnResults`. |
+
 ## Chosen design
 
 1. **Lowercase once, then plain substring search.** `Document` keeps a lowercase copy of its text,
@@ -134,7 +143,7 @@ the targets. The tests fail if either operation takes 1 second or more.
 |---|---|
 | A search runs while documents are imported or deleted | The search works on a snapshot taken at the start, so nothing changes under it and no error can occur. Tested by `storeChangesDuringSearchDoNotBreakIt`. |
 | User clicks Cancel or closes the tab during a search | `cancelled` becomes true or the worker thread is interrupted. The search stops its remaining tasks within one 50 ms check and throws `CancellationException`, so the tab never receives results. Tested by `cancellingDuringSearchStopsWithin2Seconds` and `interruptingTheCallerCancels`. |
-| Several searches run at once (several tabs) | They share the worker pool. Each search has its own result array and its own progress, so they cannot mix. |
+| Several searches run at once (several tabs) | They share the worker pool. Each search has its own result array and its own progress, so they cannot mix. Tested by `severalSearchesAtTheSameTimeEachGetTheirOwnResults`. |
 
 ## Build scripts
 
