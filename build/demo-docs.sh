@@ -87,7 +87,7 @@ printf 'DEMO: shows the list is sorted by title, A to Z.\nZebras are the only an
 printf 'DEMO: shows the list is sorted by title, A to Z.\nApples float because they are about a quarter air.\n' > "$DEMO/preloaded/Apple Notes.txt"
 printf 'DEMO: lowercase title, still sorted with the others (sorting ignores case).\nmeeting notes for the project.\n' > "$DEMO/preloaded/meeting notes.txt"
 
-for i in $(seq -w 1 5); do
+for i in $(seq -w 1 30); do
     printf 'DEMO: tick every Delete Me box, then click Delete. The dialog lists every title.\nDocument %s.\n' "$i" > "$DEMO/preloaded/Delete Me $i.txt"
 done
 
