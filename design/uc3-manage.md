@@ -251,3 +251,27 @@ sequenceDiagram
     Progress->>Progress: invokeLater(refresh)
     Progress->>Progress: remove the row
 ```
+
+
+## State after closing the app
+
+Uploaded documents should persist, so the user never re-uploads
+after reopening the app, and that any other state after closing is our own choice. Our decisions:
+
+| State | Kept after closing? | Reason |
+|---|---|---|
+| Documents | Yes | Required. Provided by the store. |
+| Delete checkboxes | No | A half-made selection is quick to redo. Restoring it could also delete a document the user forgot they had ticked. |
+| Running imports | No, and they are not resumed | An import stores its document only when it has read the whole file, so an interrupted import leaves nothing in the store. |
+| Window size, column widths | No | Not required, and not worth the extra code. |
+
+**How documents persist.** The list reads its rows from `DocumentStore.getAll()` when it is
+created, and `ImportChecker` looks titles up with `findByTitle`. Neither knows whether the store
+keeps documents in memory or on disk. Persistence is therefore the job of the store
+(`FileDocumentStore`) and of `App`, which chooses which store to create. The list
+code needs no change to show persisted documents, and re-importing a stored title still asks
+whether to replace it.
+
+**Alternative considered:** save the checkbox selection and the running imports on exit and restore them on start. Rejected because it adds a second thing to save and load, a restored import would have to start again from the beginning anyway, and the user would likely not benefit from these features anyways.
+
+**Import threads on exit.** The import service's threads are daemon threads, so they do not keep the application open after the window closes. Whether a file write that is cut off leaves a partial file on disk is a storage design choice.
