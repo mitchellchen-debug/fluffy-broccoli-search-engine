@@ -5,15 +5,15 @@ Owner: P2 (storage + import logic). The UI side (file chooser, title prompt, pro
 
 ## Requirements covered
 
-| ID | Requirement | Status |
+| ID | Requirement | Where|
 |----|-------------|--------|
-| I-2 | Document is stored properly so it can be downloaded later | unchanged |
-| I-4 | File can be several MB | unchanged |
-| I-5 | Imported docs are immutable; a read-only copy is kept; editing the original does not change it | unchanged |
-| I-6 | User can re-upload a doc (same title replaces the old one) | unchanged |
-| I-7 | Docs are indexed by title; one title maps to one document | unchanged |
-| I-8 | Import must not block the UI; progress shown on the left; x cancels | new (Nov 9) |
-| N-1, N-3 | App never freezes; handle race conditions | new (Nov 9) |
+| I-2 | Document is stored properly so it can be downloaded later | FileDocumentStore.put (file on disk plus index.tsv) |
+| I-4 | File can be several MB | ImportService reads in 64 KB chunks (limit 200 MB) |
+| I-5 | Imported docs are immutable; a read-only copy is kept; editing the original does not change it | ImportService copies the whole file into memory, then FileDocumentStore saves its own read-only file |
+| I-6 | User can re-upload a doc (same title replaces the old one) | FileDocumentStore.put swaps the entry for that title |
+| I-7 | Docs are indexed by title; one title maps to one document | FileDocumentStore map keyed by title |
+| I-8 | Import must not block the UI; progress shown on the left; x cancels | ImportService.start returns at once; ImportListener.onProgress; ImportTask.cancel |
+| N-1, N-3 | App never freezes; handle race conditions | ImportService thread pool; FileDocumentStore write lock (see "Race conditions" below) |
 
 ## Chosen design
 
