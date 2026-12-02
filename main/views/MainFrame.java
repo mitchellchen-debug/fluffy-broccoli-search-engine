@@ -1,5 +1,6 @@
 package views;
 
+import controllers.SearchService;
 import controllers.ImportService;
 import controllers.ImportTracker;
 import javax.swing.JFrame;
@@ -15,7 +16,7 @@ import models.Query;
 public class MainFrame extends JFrame {
 
     private final DocumentListPanel documentList;
-    private final SearchTabbedPane searchTabs = new SearchTabbedPane();
+    private final SearchTabbedPane searchTabs;
 
     public MainFrame(DocumentStore store) {
         this(store, new ImportTracker(new ImportService(store)));
@@ -25,6 +26,7 @@ public class MainFrame extends JFrame {
     public MainFrame(DocumentStore store, ImportTracker tracker) {
         super("Local Search Engine");
         documentList = new DocumentListPanel(store, tracker);
+        searchTabs = new SearchTabbedPane(new SearchService(store));
 
         JMenuItem importItem = new JMenuItem("Import");
         importItem.addActionListener(e -> new ImportDialog(this, store, tracker).open());
