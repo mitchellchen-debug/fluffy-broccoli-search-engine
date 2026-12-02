@@ -1,5 +1,6 @@
 package views;
 
+import controllers.SearchService;
 import javax.swing.JFrame;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
@@ -13,11 +14,12 @@ import models.Query;
 public class MainFrame extends JFrame {
 
     private final DocumentListPanel documentList;
-    private final SearchTabbedPane searchTabs = new SearchTabbedPane();
+    private final SearchTabbedPane searchTabs;
 
     public MainFrame(DocumentStore store) {
         super("Local Search Engine");
         documentList = new DocumentListPanel(store);
+        searchTabs = new SearchTabbedPane(new SearchService(store));
 
         JMenuItem importItem = new JMenuItem("Import");
         importItem.addActionListener(e -> new ImportDialog(this, store).open());
