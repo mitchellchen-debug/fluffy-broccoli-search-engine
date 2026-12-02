@@ -57,7 +57,7 @@ sequenceDiagram
     View->>IS: start(path, title, listener)
     IS-->>View: ImportTask (returns immediately)
     IS->>W: execute(job)
-    Note over View: Swing thread is free; row with 0% bar appears
+    Note over View: Swing thread is free,  row with 0% bar appears
 
     loop each 64 KB chunk
         W->>Disk: read chunk of original file
