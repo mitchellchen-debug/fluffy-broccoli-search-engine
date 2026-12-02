@@ -87,4 +87,35 @@ class DocumentViewerPanelTest {
         assertEquals("B", panel.getDisplayedDocument().getTitle());
         assertEquals(1, panel.getMatchCount());
     }
+
+    @Test
+    void fiveMbDocumentWithManyMatchesOpensAndNavigatesUnderOneSecond() throws Exception {
+        // A common word in a 5 MB document: about 65,000 matches.
+        String line = "lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor\n";
+        Document document = new Document("Big", line.repeat(5_000_000 / line.length()));
+
+        long start = System.nanoTime();
+        SwingUtilities.invokeAndWait(() -> panel.showDocument(document, new Query("dolor")));
+        while (true) {
+            Document[] shown = new Document[1];
+            SwingUtilities.invokeAndWait(() -> shown[0] = panel.getDisplayedDocument());
+            if (shown[0] != null) {
+                break;
+            }
+            assertTrue(System.nanoTime() - start < 30_000_000_000L, "document never loaded");
+            Thread.sleep(5);
+        }
+        long openMillis = (System.nanoTime() - start) / 1_000_000;
+        assertTrue(panel.getMatchCount() > 60_000, "expected a match count over 60,000");
+
+        long clickStart = System.nanoTime();
+        SwingUtilities.invokeAndWait(() -> panel.getNextButton().doClick());
+        long nextMillis = (System.nanoTime() - clickStart) / 1_000_000;
+
+        System.out.println("[benchmark] viewer opens 5 MB with " + panel.getMatchCount() + " matches: "
+                + openMillis + " ms, Next click: " + nextMillis + " ms");
+        assertEquals(2, panel.getCurrentMatch());
+        assertTrue(openMillis < 1000, "opening took " + openMillis + " ms");
+        assertTrue(nextMillis < 1000, "Next took " + nextMillis + " ms");
+    }
 }

@@ -184,4 +184,69 @@ class SearchServiceTest {
         }
         assertNull(writerError.get());
     }
+
+    /** Demo mode (run.sh --slow): slow enough to click Cancel, and Cancel still stops it quickly. */
+    @Test
+    void demoModeIsSlowEnoughToCancelLive() {
+        System.setProperty(SearchService.DEMO_DELAY_PROPERTY, "2000");
+        SearchService slow;
+        try {
+            slow = new SearchService(store, 2);
+        } finally {
+            System.clearProperty(SearchService.DEMO_DELAY_PROPERTY);
+        }
+        try {
+            fill(10, 100);
+            long start = System.nanoTime();
+            assertThrows(CancellationException.class,
+                    () -> slow.search(Q, p -> { }, () -> System.nanoTime() - start > 300_000_000L));
+            long millis = (System.nanoTime() - start) / 1_000_000;
+            assertTrue(millis < 1000, "cancel took " + millis + " ms");
+        } finally {
+            slow.shutdown();
+        }
+    }
+
+    /** Clarification: the search is always on the content of the document, never on the title. */
+    @Test
+    void titleIsNeverSearched() {
+        store.put("Computer Algorithms", "a book about cooking");
+        store.put("Notes", "lecture on computer algorithms");
+
+        List<SearchResult> results = service.search(new Query("computer algorithms"));
+
+        assertEquals(List.of("Notes"), titles(results));
+    }
+
+    /** Clarification: multiple searches. Several searches at once each get their own correct results. */
+    @Test
+    void severalSearchesAtTheSameTimeEachGetTheirOwnResults() throws Exception {
+        for (int i = 0; i < 60; i++) {
+            store.put(String.format("doc-%02d", i), "filler " + "word" + (i % 3) + " filler");
+        }
+        List<Thread> threads = new ArrayList<>();
+        AtomicReference<Throwable> error = new AtomicReference<>();
+        for (int round = 0; round < 5; round++) {
+            for (int k = 0; k < 3; k++) {
+                String phrase = "word" + k;
+                Thread t = new Thread(() -> {
+                    try {
+                        List<SearchResult> results = service.search(new Query(phrase));
+                        assertEquals(20, results.size(), phrase);
+                        for (SearchResult r : results) {
+                            assertTrue(r.document().getText().contains(phrase), phrase);
+                        }
+                    } catch (Throwable e) {
+                        error.compareAndSet(null, e);
+                    }
+                });
+                threads.add(t);
+                t.start();
+            }
+        }
+        for (Thread t : threads) {
+            t.join();
+        }
+        assertNull(error.get());
+    }
 }

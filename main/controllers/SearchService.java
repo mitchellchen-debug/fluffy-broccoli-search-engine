@@ -10,6 +10,7 @@ import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -36,8 +37,16 @@ public class SearchService {
     /** How often the calling thread wakes up to check for cancel while documents are matched. */
     private static final long POLL_MILLIS = 50;
 
+    /**
+     * Demo mode, off by default. Start the app with {@code -Dsearch.demoDelayMs=1500}
+     * ({@code bash build/run.sh --slow}) and each document takes about that long, so the progress
+     * bar and Cancel can be shown live. A real search of 100 MB takes about 10 ms.
+     */
+    static final String DEMO_DELAY_PROPERTY = "search.demoDelayMs";
+
     private final DocumentStore store;
     private final ExecutorService pool;
+    private final long demoDelayMillis = Long.getLong(DEMO_DELAY_PROPERTY, 0);
 
     /** One search thread per processor core. */
     public SearchService(DocumentStore store) {
@@ -89,6 +98,10 @@ public class SearchService {
         for (int i = 0; i < docs.size(); i++) {
             int index = i;
             tasks.add(finished.submit(() -> {
+                if (demoDelayMillis > 0) {
+                    // 0.5x to 1.5x the delay, so the progress bar moves in small steps.
+                    Thread.sleep(demoDelayMillis / 2 + ThreadLocalRandom.current().nextLong(demoDelayMillis + 1));
+                }
                 if (!stopped.get()) {
                     results[index] = match(docs.get(index), query);
                 }

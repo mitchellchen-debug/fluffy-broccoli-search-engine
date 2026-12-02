@@ -10,8 +10,9 @@ anything tricky.
 `InMemoryDocumentStore`, `StoreListener`, `MainFrame` and `App`.
 
 **Coupling.** Every package uses the model classes, so changes to them must be agreed by the
-group. Views only use the `DocumentStore` interface; `App` picks the implementation, so
-switching to P2's `FileDocumentStore` is a one-line change.
+group. Views only use the `DocumentStore` interface; `App` picks the implementation. It opens
+P2's `FileDocumentStore` in `~/.local-search-engine`, so documents persist across restarts, and
+tests use `InMemoryDocumentStore`. Switching between them is a one-line change.
 
 **Tricky pieces.**
 

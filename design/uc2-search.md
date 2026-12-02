@@ -17,6 +17,15 @@ The search tab that calls them is P5's (see [threading.md](threading.md)).
 | S-10 | Progress 0-100% and a Cancel button in the tab | `search(query, progress, cancelled)` |
 | S-11 | Results sorted by title | `SearchService` sorts with `Document.BY_TITLE` |
 
+### Course clarifications (posted after the original spec)
+
+| Clarification | How we meet it |
+|---|---|
+| The search is always on the content of the document, never on the title | `PhraseMatcher` only reads `Document.getLowerText()`. The title is only shown in the drop-down. Tested by `titleIsNeverSearched`. |
+| Uploaded documents are still there after the app is closed and reopened | `App` opens P2's `FileDocumentStore` in `~/.local-search-engine`, which loads every saved document at startup. Tested by `AppTest`. |
+| Other state after closing is our choice | Our choice: only documents persist. Search tabs are not reopened after a restart, because a search is quick to redo and old results could be out of date after imports or deletes. |
+| Support multiple searches | Each Search By opens its own closable tab with its own progress and Cancel. Searches share one worker pool but have separate results. Tested by `severalSearchesAtTheSameTimeEachGetTheirOwnResults`. |
+
 ## Chosen design
 
 1. **Lowercase once, then plain substring search.** `Document` keeps a lowercase copy of its text,
@@ -113,16 +122,17 @@ sequenceDiagram
 
 Measured by `test/controllers/SearchServiceBenchmarkTest` (run `bash build/test.sh --select-class
 controllers.SearchServiceBenchmarkTest`; times printed as `[benchmark]` lines). Machine: AMD Ryzen 7
-7800X3D (8 cores / 16 threads), OpenJDK 21, Windows 11. Same result over 3 runs.
+7800X3D (8 cores / 16 threads), OpenJDK 21, Windows 11. Runs vary by a few milliseconds.
 
 | Operation | Measured | Target | Reference point |
 |---|---|---|---|
-| Search 100 documents of 1 MB each (100 MB) | **8 ms** (16 threads), 66 ms (1 thread) | under 1 s | A web search returns results in roughly 0.2-0.5 s |
-| Find every match in a 5 MB document (for highlighting) | **3 ms** (500 matches) | under 1 s | A browser renders a long page in about 1 s |
+| Search 100 documents of 1 MB each (100 MB) | **8-10 ms** (16 threads), 66-77 ms (1 thread) | under 1 s | Feels instant (under 0.1 s) |
+| Find every match in a 5 MB document (for highlighting) | **3 ms** (500 matches) | under 1 s | Feels instant (under 0.1 s) |
 
 The second row is only the matching part of "open a 5 MB document with highlights". Loading the
-text into the viewer and drawing the highlights is P6's work and is measured separately (see
-[uc4-read.md](uc4-read.md)), so this number is not the full "open" time in goals.md.
+text into the viewer and drawing the highlights is P6's work and is measured separately by
+`DocumentViewerPanelTest`: about 170 ms with 65,000 highlights. All numbers and reference points,
+with sources, are collected in [goals.md](goals.md).
 
 Searching is memory-speed work: each document's lowercase copy is scanned once with `indexOf`. On
 a slower laptop with 4 cores, expect roughly 5-10 times these numbers, which is still well under
@@ -134,7 +144,7 @@ the targets. The tests fail if either operation takes 1 second or more.
 |---|---|
 | A search runs while documents are imported or deleted | The search works on a snapshot taken at the start, so nothing changes under it and no error can occur. Tested by `storeChangesDuringSearchDoNotBreakIt`. |
 | User clicks Cancel or closes the tab during a search | `cancelled` becomes true or the worker thread is interrupted. The search stops its remaining tasks within one 50 ms check and throws `CancellationException`, so the tab never receives results. Tested by `cancellingDuringSearchStopsWithin2Seconds` and `interruptingTheCallerCancels`. |
-| Several searches run at once (several tabs) | They share the worker pool. Each search has its own result array and its own progress, so they cannot mix. |
+| Several searches run at once (several tabs) | They share the worker pool. Each search has its own result array and its own progress, so they cannot mix. Tested by `severalSearchesAtTheSameTimeEachGetTheirOwnResults`. |
 
 ## Build scripts
 

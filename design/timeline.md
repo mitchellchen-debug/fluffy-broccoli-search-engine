@@ -7,9 +7,9 @@ Owner: P1.
 | P1 | Mitchell Chen | Setup, models, main frame, integration | README, class-diagram, timeline |
 | P2 | Derek De Luna | Storage + import logic | goals, uc1-import |
 | P3 | Andrew Porasl | Search + build scripts | uc2-search |
-| P4 | | Document list, delete, import UI | uc3-manage |
-| P5 | | Search tabs | threading, adjustment |
-| P6 | | Viewer + download | uc4-read, uc5-download |
+| P4 | James Ward | Document list, delete, import UI | uc3-manage |
+| P5 | Hein Lin Htet | Search tabs | threading, adjustment |
+| P6 | Joseph Alois Ramos | Viewer + download | uc4-read, uc5-download |
 
 Everyone writes JUnit tests for their own code and their own section of implementation.md.
 

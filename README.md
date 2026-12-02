@@ -7,7 +7,9 @@ right. The design document is in [design/README.md](design/README.md).
 ## Requirements
 
 - **JDK 17 or newer** (`java -version` to check).
-- **Windows:** run the scripts from **Git Bash** (installed with Git for Windows).
+- **Windows:** run the scripts from **Git Bash** (installed with Git for Windows). In VS Code,
+  pick **Git Bash** from the terminal drop-down. Typing `bash` in PowerShell starts WSL instead,
+  which usually has no Java. From PowerShell, use `& "C:\Program Files\Git\bin\bash.exe" build/run.sh`.
   **macOS / Linux:** any terminal.
 
 No other installs: the JUnit jar is in `build/lib/`.
@@ -19,8 +21,14 @@ Run these from the repo folder:
 | Command | What it does |
 |---|---|
 | `bash build/build.sh` | Compiles `main/` into `out/classes`. |
-| `bash build/test.sh` | Builds, compiles `test/` and runs every JUnit test. Ends with a summary like `[ 13 tests successful ]` / `[ 0 tests failed ]`. |
+| `bash build/test.sh` | Builds, compiles `test/` and runs every JUnit test. Ends with a summary like `[ 129 tests successful ]` / `[ 0 tests failed ]`. |
 | `bash build/run.sh` | Builds and starts the app. |
+| `bash build/run.sh --slow` | Demo mode: each document takes about 5 s to search, so the progress bar and Cancel can be shown live. |
+| `bash build/demo-docs.sh` | Makes the demo documents in `out/demo-docs`. Add `--preload` (with the app closed) to also put the "already there" documents into the app. |
+
+Imported documents are saved in `~/.local-search-engine` (on Windows,
+`C:\Users\<you>\.local-search-engine`), so they are still there the next time the app opens.
+Delete that folder to start with no documents.
 
 To run only some tests, pass JUnit selectors to `test.sh`:
 
