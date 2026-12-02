@@ -96,7 +96,52 @@ the same time.
 
 ## P4: Document list, delete, import UI
 
-_To be written by P4._
+**Main classes.** In `views`: `DocumentListPanel` (lays out the left side and runs the delete
+flow), `DocumentTableModel` (title, preview and checkbox data), `DeleteConfirmDialog`,
+`ImportProgressPanel` (one row per running import), `ImportFailureNotifier`, `ImportDialog` and
+`SwingImportPrompts` (the import popups). In `controllers`: `ImportTracker` (which imports are
+running and how far along), `ImportChecker` (what to do with a title), `ImportFlow` (the order of
+the import questions), the `ImportPrompts` interface and `TitleSuggester` (default title from the
+file name). `FileImporter` is the small interface between our import UI and P2's `ImportService`.
+
+**Coupling.**
+
+1. **Interfaces point away from other people's code.** The list uses `DocumentStore`, the tracker
+   uses `FileImporter`, and `ImportFlow` uses `ImportPrompts`. Each has a mock or in-memory
+   implementation in the tests, so every class was tested before the real one it depends on
+   existed. `ImportService` implements `FileImporter` and plugs into the tracker unchanged.
+2. **One tracker is shared.** `MainFrame` creates a single `ImportTracker` and passes it to both
+   `DocumentListPanel` (to draw progress rows) and `ImportDialog` (to start imports). If they had
+   separate trackers, the list would not see imports started from the menu.
+3. **Stopgap constructors.** `DocumentListPanel(store)`, `ImportDialog(frame, store)` and
+   `MainFrame(store)` still exist and each builds its own tracker, so older code and tests
+   compile. The app itself uses the constructors that take a tracker.
+
+**Tricky pieces.**
+
+1. **Locking in `ImportTracker`.** The importer reports from its own threads, so all state changes
+   happen inside `synchronized`. Listeners are called and `Job.cancel()` is invoked outside the
+   lock, so a listener or a slow cancel can never block the importer. A new import is recorded
+   before `importer.start` is called, in case the importer reports back immediately.
+2. **Late reports are ignored.** Each running import has its own entry object. A report only
+   counts if the entry in the map is still that same object, so a late report from an import that
+   already ended cannot change a newer import with the same title.
+3. **Cancel is a request.** `ImportService.cancel()` only sets a flag, and the worker notices it
+   at its next check. The row stays until the importer reports back, and the x button disables
+   itself so a second click does nothing. If the request is late, the import finishes and the
+   document is stored.
+4. **Rows update in place.** A progress report can arrive up to 100 times per import. Rebuilding
+   the rows each time could lose a click on an x button, so the panel only adds, removes or
+   changes the rows that differ. Tracker lists are sorted by title, so inserting at the list index
+   keeps the order.
+5. **Checked boxes follow the documents.** `DocumentTableModel.setDocuments` keeps only the
+   checked titles whose document still exists. Without this, a deleted and re-imported title would
+   appear already checked.
+6. **GUI thread only.** The store and the tracker both call their listeners from background
+   threads. Every listener in our views wraps its update in `SwingUtilities.invokeLater`.
+   `DocumentTableModel.setDocuments` must only be called on the GUI thread.
+7. **Titles are trimmed everywhere.** `Document`, the stores, `ImportTracker` and `ImportChecker`
+   all trim a title before using it, so `" Notes"` and `"Notes"` are the same document.
 
 ## P5: Search tabs
 
