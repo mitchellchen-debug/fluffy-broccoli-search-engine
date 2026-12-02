@@ -185,6 +185,28 @@ class SearchServiceTest {
         assertNull(writerError.get());
     }
 
+    /** Demo mode (run.sh --slow): slow enough to click Cancel, and Cancel still stops it quickly. */
+    @Test
+    void demoModeIsSlowEnoughToCancelLive() {
+        System.setProperty(SearchService.DEMO_DELAY_PROPERTY, "2000");
+        SearchService slow;
+        try {
+            slow = new SearchService(store, 2);
+        } finally {
+            System.clearProperty(SearchService.DEMO_DELAY_PROPERTY);
+        }
+        try {
+            fill(10, 100);
+            long start = System.nanoTime();
+            assertThrows(CancellationException.class,
+                    () -> slow.search(Q, p -> { }, () -> System.nanoTime() - start > 300_000_000L));
+            long millis = (System.nanoTime() - start) / 1_000_000;
+            assertTrue(millis < 1000, "cancel took " + millis + " ms");
+        } finally {
+            slow.shutdown();
+        }
+    }
+
     /** Clarification: the search is always on the content of the document, never on the title. */
     @Test
     void titleIsNeverSearched() {
