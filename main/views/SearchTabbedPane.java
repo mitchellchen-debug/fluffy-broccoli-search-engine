@@ -28,6 +28,7 @@ public class SearchTabbedPane extends JTabbedPane {
         closeButton.getAccessibleContext().setAccessibleName("Close search tab");
         closeButton.addActionListener(event -> {
             tab.cancelSearch();
+            tab.getViewer().clear(); // also stops a document that is still loading
             remove(tab);
     });
 
