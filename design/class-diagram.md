@@ -37,14 +37,14 @@ classDiagram
         +storeChanged()
     }
     class InMemoryDocumentStore
-    class FileDocumentStore { <<planned P2>> }
+    class FileDocumentStore
 
-    class ImportService { <<planned P2>> }
-    class PhraseMatcher { <<planned P3>> }
-    class SnippetBuilder { <<planned P3>> }
-    class SearchService { <<planned P3>> }
-    class MatchNavigator { <<planned P6>> }
-    class ExportService { <<planned P6>> }
+    class ImportService
+    class PhraseMatcher
+    class SnippetBuilder
+    class SearchService
+    class MatchNavigator
+    class ExportService
 
     class App
     class MainFrame {
@@ -56,7 +56,7 @@ classDiagram
         +openSearch(Query query) SearchTab
     }
     class SearchTab
-    class DocumentViewerPanel { <<planned P6>> }
+    class DocumentViewerPanel
 
     InMemoryDocumentStore ..|> DocumentStore
     FileDocumentStore ..|> DocumentStore
@@ -73,7 +73,7 @@ classDiagram
     ExportService ..> Document
 
     App ..> MainFrame : creates
-    App ..> InMemoryDocumentStore : creates
+    App ..> FileDocumentStore : creates
     MainFrame *-- DocumentListPanel : left
     MainFrame *-- SearchTabbedPane : right
     MainFrame ..> ImportDialog : File > Import
