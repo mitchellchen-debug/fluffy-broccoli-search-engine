@@ -34,6 +34,7 @@ public class DocumentViewerPanel extends JPanel {
     private final JButton downloadButton = new JButton("Download");
 
     private MatchNavigator navigator = new MatchNavigator(new int[0]);
+    private int[] matchPositions = new int[0];
     private Document displayedDocument;
     private Query displayedQuery;
     private int loadRequest;
@@ -130,6 +131,7 @@ public class DocumentViewerPanel extends JPanel {
         displayedDocument = null;
         displayedQuery = null;
         navigator = new MatchNavigator(new int[0]);
+        matchPositions = new int[0];
         titleLabel.setText("No document selected");
         matchLabel.setText("Match 0 of 0");
         textArea.setText("");
@@ -142,6 +144,7 @@ public class DocumentViewerPanel extends JPanel {
         displayedDocument = loaded.document();
         displayedQuery = loaded.query();
         navigator = new MatchNavigator(loaded.matches());
+        matchPositions = loaded.matches();
         titleLabel.setText(loaded.document().getTitle());
         textArea.setText(loaded.document().getText());
         textArea.setCaretPosition(0);
@@ -203,16 +206,10 @@ public class DocumentViewerPanel extends JPanel {
         }
     }
 
+    // Reads the position straight from the array. Stepping the navigator to each match instead
+    // made drawing n highlights take n * n steps (10 s with 65,000 matches in 5 MB).
     private int getMatchPosition(int index) {
-        int original = navigator.currentIndex();
-        while (navigator.currentIndex() != index) {
-            navigator.next();
-        }
-        int position = navigator.currentPosition();
-        while (navigator.currentIndex() != original) {
-            navigator.next();
-        }
-        return position;
+        return matchPositions[index];
     }
 
     private void clearHighlights() {
