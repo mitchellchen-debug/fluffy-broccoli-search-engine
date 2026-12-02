@@ -1,5 +1,7 @@
 package views;
 
+import controllers.ImportService;
+import controllers.ImportTracker;
 import javax.swing.JFrame;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
@@ -16,11 +18,16 @@ public class MainFrame extends JFrame {
     private final SearchTabbedPane searchTabs = new SearchTabbedPane();
 
     public MainFrame(DocumentStore store) {
+        this(store, new ImportTracker(new ImportService(store)));
+    }
+
+    /** The document list and File > Import share this tracker, so running imports show up in the list. */
+    public MainFrame(DocumentStore store, ImportTracker tracker) {
         super("Local Search Engine");
-        documentList = new DocumentListPanel(store);
+        documentList = new DocumentListPanel(store, tracker);
 
         JMenuItem importItem = new JMenuItem("Import");
-        importItem.addActionListener(e -> new ImportDialog(this, store).open());
+        importItem.addActionListener(e -> new ImportDialog(this, store, tracker).open());
         JMenuItem exitItem = new JMenuItem("Exit");
         exitItem.addActionListener(e -> System.exit(0));
         JMenuItem searchByItem = new JMenuItem("Search By");
