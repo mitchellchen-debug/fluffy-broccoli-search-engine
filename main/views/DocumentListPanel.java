@@ -1,5 +1,7 @@
 package views;
 
+import controllers.ImportService;
+import controllers.ImportTracker;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.io.IOException;
@@ -16,19 +18,31 @@ import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import models.DocumentStore;
 
-/** The left side of the main frame: all documents in a table, kept up to date with the store. */
+/** The left side of the main frame: all documents in a table, running imports, and a Delete button. */
 public class DocumentListPanel extends JPanel {
 
     private final DocumentStore store;
     private final DocumentTableModel tableModel = new DocumentTableModel();
     private final JButton deleteButton = new JButton("Delete");
+    private final ImportProgressPanel progressPanel;
     private Predicate<List<String>> deleteConfirmer = titles -> DeleteConfirmDialog.confirm(this, titles);
 
+    /**
+     * Stopgap for MainFrame, which does not share a tracker yet. This panel gets its own, so
+     * it shows no progress until MainFrame passes the tracker that File > Import uses.
+     */
     public DocumentListPanel(DocumentStore store) {
+        this(store, new ImportTracker(new ImportService(store)));
+    }
+
+    public DocumentListPanel(DocumentStore store, ImportTracker tracker) {
         super(new BorderLayout());
         this.store = store;
+        this.progressPanel = new ImportProgressPanel(tracker);
+        new ImportFailureNotifier(tracker, text ->
+                JOptionPane.showMessageDialog(this, text, "Import failed", JOptionPane.ERROR_MESSAGE));
         add(new JScrollPane(createTable()), BorderLayout.CENTER);
-        add(createButtonBar(), BorderLayout.SOUTH);
+        add(createSouth(), BorderLayout.SOUTH);
         // The store may call this from a background thread; Swing must only be touched on the GUI thread.
         store.addListener(() -> SwingUtilities.invokeLater(this::refresh));
         refresh();
@@ -40,6 +54,14 @@ public class DocumentListPanel extends JPanel {
         table.getColumnModel().getColumn(DocumentTableModel.PREVIEW_COLUMN).setPreferredWidth(300);
         table.getColumnModel().getColumn(DocumentTableModel.DELETE_COLUMN).setPreferredWidth(50);
         return table;
+    }
+
+    /** Running imports on top, the Delete button underneath. */
+    private JPanel createSouth() {
+        JPanel south = new JPanel(new BorderLayout());
+        south.add(progressPanel, BorderLayout.NORTH);
+        south.add(createButtonBar(), BorderLayout.CENTER);
+        return south;
     }
 
     private JPanel createButtonBar() {
@@ -96,6 +118,10 @@ public class DocumentListPanel extends JPanel {
 
     JButton getDeleteButton() {
         return deleteButton;
+    }
+
+    ImportProgressPanel getProgressPanel() {
+        return progressPanel;
     }
 
     /** Lets tests answer the confirmation without a popup. */
