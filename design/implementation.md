@@ -145,7 +145,17 @@ file name). `FileImporter` is the small interface between our import UI and P2's
 
 ## P5: Search tabs
 
-_To be written by P5._
+`MainFrame` creates a `SearchService` using the app's document store
+and passes it to `SearchTabbedPane`.
+
+`SearchTabbedPane` opens and selects a new tab for each query. The
+tab uses the search phrase as its title. Clicking × cancels the
+search and removes the tab.
+
+`SearchTab` uses a `SwingWorker` to run the search in the background.
+When the search finishes, the tab shows matching titles and snippets
+in the drop-down. The results are sorted by title, and the drop-down
+starts with no document selected.
 
 ## P6: Viewer and download
 
