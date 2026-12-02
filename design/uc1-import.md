@@ -1,4 +1,4 @@
-[uc1-import (1).md](https://github.com/user-attachments/files/35714287/uc1-import.1.md)
+
 # Use Case #1: Import (load) a document
 
 Owner: P2 (storage + import logic). The UI side (file chooser, title prompt, progress bar, x button) is P4's, see [uc3-manage.md](uc3-manage.md).
