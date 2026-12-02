@@ -9,7 +9,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 bash build/build.sh
 DEMO_OPTS=""
 if [ "${1:-}" = "--slow" ]; then
-    DEMO_OPTS="-Dsearch.demoDelayMs=5000"
-    echo "Demo mode: searches are slowed down on purpose (about 5s per document)."
+    DEMO_OPTS="-Dsearch.demoDelayMs=1500"
+    echo "Demo mode: searches are slowed down on purpose (about 1.5s per document)."
 fi
 java $DEMO_OPTS -cp out/classes app.App
