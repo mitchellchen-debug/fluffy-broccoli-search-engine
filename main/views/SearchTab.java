@@ -21,6 +21,7 @@ public class SearchTab extends JPanel {
     private final JButton cancelButton = new JButton("Cancel");
     private final JComboBox<SearchResult> resultsBox = new JComboBox<>();
     private final JLabel statusLabel = new JLabel(" ");
+    private final DocumentViewerPanel viewer = new DocumentViewerPanel();
 
     private SwingWorker<List<SearchResult>, Void> searchWorker;
     private boolean searchCancelled;
@@ -31,6 +32,12 @@ public class SearchTab extends JPanel {
         progressBar.setStringPainted(true);
 
         resultsBox.setEnabled(false);
+        resultsBox.addActionListener(event -> {
+            SearchResult result = (SearchResult) resultsBox.getSelectedItem();
+            if (result != null) {
+                viewer.showDocument(result.document(), query);
+            }
+        });
         resultsBox.setRenderer((list, result, index, selected, hasFocus) -> {
             String text = "Select a matching document";
             if (result != null) {
@@ -58,6 +65,7 @@ public class SearchTab extends JPanel {
         controls.add(resultsBox, BorderLayout.CENTER);
         controls.add(statusLabel, BorderLayout.SOUTH);
         add(controls, BorderLayout.NORTH);
+        add(viewer, BorderLayout.CENTER);
     }
 
     private void updateProgress(int percent) {
@@ -126,5 +134,9 @@ public class SearchTab extends JPanel {
 
     public Query getQuery() {
         return query;
+    }
+
+    public DocumentViewerPanel getViewer() {
+        return viewer;
     }
 }
