@@ -1,36 +1,35 @@
 package views;
 
-import javax.swing.JPanel;
-import javax.swing.JProgressBar;
-import models.Query;
-
 import controllers.SearchService;
-import java.util.List;
-import javax.swing.SwingWorker;
-import models.SearchResult;
-
 import java.awt.BorderLayout;
+import java.util.List;
 import java.util.concurrent.ExecutionException;
+import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JProgressBar;
+import javax.swing.SwingWorker;
+import models.Query;
+import models.SearchResult;
 
-// progress, cancel, result drop-down and viewer for one search. 
-// Displays progress for one search 
+/** Displays progress and matching documents for one search. */
 public class SearchTab extends JPanel {
 
     private final Query query;
     private final JProgressBar progressBar = new JProgressBar(0, 100);
-    private SwingWorker<List<SearchResult>, Void> searchWorker;
-    
+    private final JButton cancelButton = new JButton("Cancel");
     private final JComboBox<SearchResult> resultsBox = new JComboBox<>();
     private final JLabel statusLabel = new JLabel(" ");
-    
+
+    private SwingWorker<List<SearchResult>, Void> searchWorker;
+    private boolean searchCancelled;
+
     public SearchTab(Query query) {
         super(new BorderLayout());
         this.query = query;
         progressBar.setStringPainted(true);
 
-        //display each result as a title 
         resultsBox.setEnabled(false);
         resultsBox.setRenderer((list, result, index, selected, hasFocus) -> {
             String text = "Select a matching document";
@@ -46,28 +45,39 @@ public class SearchTab extends JPanel {
             return label;
         });
 
-        //=group the progress bar, results, and status at the top.
+        // Put Cancel beside the progress bar.
+        cancelButton.setEnabled(false);
+        cancelButton.addActionListener(event -> cancelSearch());
+
+        JPanel progressRow = new JPanel(new BorderLayout());
+        progressRow.add(progressBar, BorderLayout.CENTER);
+        progressRow.add(cancelButton, BorderLayout.EAST);
+
         JPanel controls = new JPanel(new BorderLayout());
-        controls.add(progressBar, BorderLayout.NORTH);
+        controls.add(progressRow, BorderLayout.NORTH);
         controls.add(resultsBox, BorderLayout.CENTER);
         controls.add(statusLabel, BorderLayout.SOUTH);
         add(controls, BorderLayout.NORTH);
     }
-    
+
     private void updateProgress(int percent) {
         progressBar.setValue(percent);
     }
-    
+
     public void startSearch(SearchService searchService) {
         statusLabel.setText("Searching...");
+        cancelButton.setEnabled(true);
+
         searchWorker = new SwingWorker<List<SearchResult>, Void>() {
             @Override
             protected List<SearchResult> doInBackground() {
                 return searchService.search(query, this::setProgress, this::isCancelled);
-            }        
+            }
+
             @Override
             protected void done() {
-                if (isCancelled()) {
+                cancelButton.setEnabled(false);
+                if (searchCancelled || isCancelled()) {
                     return;
                 }
 
@@ -83,7 +93,7 @@ public class SearchTab extends JPanel {
         };
 
         searchWorker.addPropertyChangeListener(event -> {
-            if ("progress".equals(event.getPropertyName())) {
+            if (!searchCancelled && "progress".equals(event.getPropertyName())) {
                 updateProgress((Integer) event.getNewValue());
             }
         });
@@ -91,7 +101,16 @@ public class SearchTab extends JPanel {
         searchWorker.execute();
     }
 
-    // put the matches in the drop-down in the order SearchService returned them
+    // Both the Cancel button and the tab's close button use this method.
+    public void cancelSearch() {
+        searchCancelled = true;
+        cancelButton.setEnabled(false);
+        statusLabel.setText("Search cancelled.");
+        if (searchWorker != null) {
+            searchWorker.cancel(true);
+        }
+    }
+
     private void showResults(List<SearchResult> results) {
         resultsBox.removeAllItems();
         for (SearchResult result : results) {
