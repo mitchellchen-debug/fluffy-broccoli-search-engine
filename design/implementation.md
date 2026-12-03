@@ -25,7 +25,6 @@ tests use `InMemoryDocumentStore`. Switching between them is a one-line change.
 3. **`getAll()` returns a copy.** A search can loop over it while other threads import or
    delete documents.
 
-## P2: Storage and import
 
 ## P2: Storage and import
 
