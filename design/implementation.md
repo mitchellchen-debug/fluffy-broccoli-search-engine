@@ -70,7 +70,7 @@ snippet and highlight positions break. P5's search tab calls
 `search(query, progress, cancelled)` from a `SwingWorker`, and P6's viewer uses
 `PhraseMatcher.findAll` for the highlights and "x of n". `SearchService` only depends on the
 `DocumentStore` interface, so it works with both the in-memory and the file store.
-**Ownership:** `App` should create **one** `SearchService` and pass it to the search tabs. Each
+**Ownership:** `MainFrame` creates **one** `SearchService` and passes it to the search tabs. Each
 instance owns a thread pool that lives until `shutdown()`, so creating one per tab would leave
 idle threads behind for every tab ever opened. Several tabs can search on the shared instance at
 the same time.

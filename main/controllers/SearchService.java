@@ -28,7 +28,7 @@ import models.SearchResult;
  * (P5 uses a SwingWorker). Progress is reported and cancellation is checked on that calling
  * thread only; the pool threads just match documents. No Swing code here.
  *
- * <p>Create <b>one</b> SearchService for the whole app (in App) and share it with every search
+ * <p>Create <b>one</b> SearchService for the whole app (MainFrame does this) and share it with every search
  * tab: each instance owns a thread pool that lives until {@link #shutdown()}. Searches from
  * several tabs can safely run on the shared instance at the same time.
  */
